@@ -9,9 +9,9 @@ import (
 )
 
 func main() {
-	token := os.Getenv("AUTH_TOKEN")
+	token := os.Getenv("STATIC_TOKEN")
 	if token == "" {
-		log.Fatal("AUTH_TOKEN is required")
+		log.Fatal("STATIC_TOKEN is required")
 	}
 
 	auth := &authGuard{token: token}
