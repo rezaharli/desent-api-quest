@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 type bookHandler struct {
@@ -125,6 +126,11 @@ func decodeBook(w http.ResponseWriter, r *http.Request) (*Book, bool) {
 
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		http.Error(w, "Expected one JSON object", http.StatusBadRequest)
+		return nil, false
+	}
+
+	if strings.TrimSpace(book.Title) == "" || strings.TrimSpace(book.Author) == "" {
+		http.Error(w, "title and author are required", http.StatusBadRequest)
 		return nil, false
 	}
 
