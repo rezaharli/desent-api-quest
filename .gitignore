@@ -1,3 +1,4 @@
 /desent-api-quest
 .env
 .env.*
+!.env.example

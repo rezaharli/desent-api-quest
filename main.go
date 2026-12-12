@@ -9,7 +9,15 @@ import (
 )
 
 func main() {
+	token := os.Getenv("AUTH_TOKEN")
+	if token == "" {
+		log.Fatal("AUTH_TOKEN is required")
+	}
+
+	auth := &authGuard{token: token}
+
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /auth/token", auth.issueToken)
 	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		io.WriteString(w, `{"success":true}`)
@@ -18,7 +26,7 @@ func main() {
 
 	books := &bookHandler{store: &bookStore{}}
 	mux.HandleFunc("POST /books", books.create)
-	mux.HandleFunc("GET /books", books.list)
+	mux.Handle("GET /books", auth.protect(http.HandlerFunc(books.list)))
 	mux.HandleFunc("GET /books/{id}", books.get)
 	mux.HandleFunc("PUT /books/{id}", books.update)
 	mux.HandleFunc("DELETE /books/{id}", books.delete)
