@@ -33,16 +33,6 @@ The default port is `8080`. Set `PORT` to use a different port.
 
 Send `{"username":"admin","password":"password"}` to `POST /auth/token`. Use the returned token in the `Authorization: Bearer <token>` header for `GET /books`.
 
-## Search and pagination
-
-Use `GET /books?author=George%20Orwell` for an exact author match. The match is case-sensitive.
-
-Use `GET /books?page=1&limit=2` for pagination. You can combine both options. The API filters books before pagination and returns a JSON array in ID order.
-
-Page numbers start at `1`. If you supply only `limit`, the page is `1`. If you supply only `page`, the limit is `20`. Without pagination parameters, the API returns all matching books.
-
-Invalid pagination values return `400`. Empty results return `[]`. A bearer token is required.
-
 ## Verification
 
 ```sh
