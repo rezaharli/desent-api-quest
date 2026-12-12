@@ -16,6 +16,11 @@ func main() {
 	})
 	mux.HandleFunc("POST /echo", echo)
 
+	books := &bookHandler{store: &bookStore{}}
+	mux.HandleFunc("POST /books", books.create)
+	mux.HandleFunc("GET /books", books.list)
+	mux.HandleFunc("GET /books/{id}", books.get)
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
