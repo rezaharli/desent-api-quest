@@ -20,6 +20,8 @@ func main() {
 	mux.HandleFunc("POST /books", books.create)
 	mux.HandleFunc("GET /books", books.list)
 	mux.HandleFunc("GET /books/{id}", books.get)
+	mux.HandleFunc("PUT /books/{id}", books.update)
+	mux.HandleFunc("DELETE /books/{id}", books.delete)
 
 	port := os.Getenv("PORT")
 	if port == "" {

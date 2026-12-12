@@ -1,12 +1,6 @@
 package main
 
-import (
-	"encoding/json"
-	"io"
-	"net/http"
-	"strconv"
-	"sync"
-)
+import "sync"
 
 type Book struct {
 	ID     int    `json:"id"`
@@ -16,15 +10,17 @@ type Book struct {
 }
 
 type bookStore struct {
-	mu    sync.RWMutex
-	books []Book
+	books  []Book
+	nextID int
+	mu     sync.RWMutex
 }
 
 func (s *bookStore) create(book Book) Book {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	book.ID = len(s.books) + 1
+	s.nextID++
+	book.ID = s.nextID
 	s.books = append(s.books, book)
 
 	return book
@@ -41,53 +37,40 @@ func (s *bookStore) find(id int) (Book, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	if id < 1 || id > len(s.books) {
-		return Book{}, false
+	for _, book := range s.books {
+		if book.ID == id {
+			return book, true
+		}
 	}
 
-	return s.books[id-1], true
+	return Book{}, false
 }
 
-type bookHandler struct {
-	store *bookStore
-}
+func (s *bookStore) update(id int, book Book) (Book, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
-func (h *bookHandler) create(w http.ResponseWriter, r *http.Request) {
-	var book *Book
-
-	decoder := json.NewDecoder(r.Body)
-	if err := decoder.Decode(&book); err != nil || book == nil {
-		http.Error(w, "Invalid book JSON", http.StatusBadRequest)
-		return
+	for i := range s.books {
+		if s.books[i].ID == id {
+			book.ID = id
+			s.books[i] = book
+			return book, true
+		}
 	}
 
-	if err := decoder.Decode(new(any)); err != io.EOF {
-		http.Error(w, "Expected one JSON object", http.StatusBadRequest)
-		return
+	return Book{}, false
+}
+
+func (s *bookStore) delete(id int) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for i := range s.books {
+		if s.books[i].ID == id {
+			s.books = append(s.books[:i], s.books[i+1:]...)
+			return true
+		}
 	}
 
-	created := h.store.create(*book)
-	w.Header().Set("Location", "/books/"+strconv.Itoa(created.ID))
-	writeJSON(w, http.StatusCreated, created)
-}
-
-func (h *bookHandler) list(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, h.store.all())
-}
-
-func (h *bookHandler) get(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.Atoi(r.PathValue("id"))
-	book, found := h.store.find(id)
-	if err != nil || !found {
-		http.Error(w, "Book not found", http.StatusNotFound)
-		return
-	}
-
-	writeJSON(w, http.StatusOK, book)
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(value)
+	return false
 }
